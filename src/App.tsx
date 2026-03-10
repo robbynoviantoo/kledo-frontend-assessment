@@ -1,10 +1,5 @@
-import {
-  Form,
-  useLoaderData,
-  useSubmit,
-  useSearchParams,
-  Link,
-} from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Form, useLoaderData } from "react-router-dom";
 
 type Region = {
   id: number;
@@ -150,12 +145,33 @@ const ArrowDownLightIcon = ({ className }: { className?: string }) => (
 
 export default function App() {
   const data = useLoaderData() as LoaderData;
-  const submit = useSubmit();
-  const [searchParams] = useSearchParams();
 
-  const selectedProvinceId = searchParams.get("province");
-  const selectedRegencyId = searchParams.get("regency");
-  const selectedDistrictId = searchParams.get("district");
+  const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(
+    () => localStorage.getItem("province"),
+  );
+  const [selectedRegencyId, setSelectedRegencyId] = useState<string | null>(
+    () => localStorage.getItem("regency"),
+  );
+  const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(
+    () => localStorage.getItem("district"),
+  );
+
+  useEffect(() => {
+    if (selectedProvinceId)
+      localStorage.setItem("province", selectedProvinceId);
+    else localStorage.removeItem("province");
+  }, [selectedProvinceId]);
+
+  useEffect(() => {
+    if (selectedRegencyId) localStorage.setItem("regency", selectedRegencyId);
+    else localStorage.removeItem("regency");
+  }, [selectedRegencyId]);
+
+  useEffect(() => {
+    if (selectedDistrictId)
+      localStorage.setItem("district", selectedDistrictId);
+    else localStorage.removeItem("district");
+  }, [selectedDistrictId]);
 
   const filteredRegencies = data.regencies.filter(
     (r) => r.province_id.toString() === selectedProvinceId,
@@ -175,34 +191,27 @@ export default function App() {
   );
 
   const handleProvinceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const formData = new FormData();
-    if (e.target.value) {
-      formData.set("province", e.target.value);
-    }
-    submit(formData);
+    const value = e.target.value;
+    setSelectedProvinceId(value || null);
+    setSelectedRegencyId(null);
+    setSelectedDistrictId(null);
   };
 
   const handleRegencyChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const formData = new FormData();
-    if (selectedProvinceId) formData.set("province", selectedProvinceId);
-    if (e.target.value) {
-      formData.set("regency", e.target.value);
-    }
-    submit(formData);
+    const value = e.target.value;
+    setSelectedRegencyId(value || null);
+    setSelectedDistrictId(null);
   };
 
   const handleDistrictChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const formData = new FormData();
-    if (selectedProvinceId) formData.set("province", selectedProvinceId);
-    if (selectedRegencyId) formData.set("regency", selectedRegencyId);
-    if (e.target.value) {
-      formData.set("district", e.target.value);
-    }
-    submit(formData);
+    const value = e.target.value;
+    setSelectedDistrictId(value || null);
   };
 
   const handleReset = () => {
-    submit({});
+    setSelectedProvinceId(null);
+    setSelectedRegencyId(null);
+    setSelectedDistrictId(null);
   };
 
   return (
@@ -337,8 +346,9 @@ export default function App() {
           <nav aria-label="Breadcrumb" className="w-full">
             <ol className="breadcrumb flex items-center gap-2.5 text-xs font-medium tracking-wide text-gray-400">
               <li>
-                <Link
-                  to="?"
+                <button
+                  type="button"
+                  onClick={handleReset}
                   className={
                     !selectedProvince
                       ? "text-[#3b82f6]"
@@ -346,7 +356,7 @@ export default function App() {
                   }
                 >
                   Indonesia
-                </Link>
+                </button>
               </li>
               {selectedProvince && (
                 <>
